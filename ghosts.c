@@ -66,62 +66,42 @@ int main() {
         ghost1_x = (rand() % 29 + 1);
     }
 
-    while(key!='q') { //press Q ONCE to quit!
-        clear();
+        
 
-        //drawing the outer 30x30 borders
-        mvhline(0,1,0,30);
-        mvhline(31,1,0,30);
-        mvvline(0,0,0,32);
-        mvvline(0,31,0,32);  
+        while(1) {
+            //drawing the outer 30x30 borders
+            mvhline(0,1,0,30);
+            mvhline(31,1,0,30);
+            mvvline(0,0,0,32);
+            mvvline(0,31,0,32);
 
-        //counting dots:
-        int dot_count = 0;
-
-        for(int i=0; i<30; i++) {
-            for(int j=0; j<30; j++) {
-                move(j+1, i+1);
-                printw("%c", maze[j][i]);
-                if(maze[j][i] == '.') {
-                    dot_count++;
-                }
-                if(maze[j][i] == '|') { //draw a vertical inner wall
-                    mvvline(j+1,i+1,0,1);
-                }
-                if(maze[j][i] == '-') { //draw a horizontal inner wall
-                    mvhline(j+1,i+1,0,1);
+            int dot_count = 0;
+            
+            for(int i=0; i<30; i++) {
+                for(int j=0; j<30; j++) {
+                    move(j+1, i+1);
+                    printw("%c", maze[j][i]);
+                    if(maze[j][i] == '.') {
+                        dot_count++;
+                    }
+                    if(maze[j][i] == '|') { //draw a vertical inner wall
+                        mvvline(j+1,i+1,0,1);
+                    }
+                    if(maze[j][i] == '-') { //draw a horizontal inner wall
+                        mvhline(j+1,i+1,0,1);
+                    }
                 }
             }
-        }
 
-        //printing total number of dots for testing:
-        move(33,0);
-        printw("Pac Dots Remaining: %d", dot_count);
-        refresh();
-
-        //changing and printing ghosts' current position (ghost movement):
-        int new_ghost1_y, new_ghost1_x;
-        int new_ghost1_pos = (rand() % 4 + 1);
-        
-        if(new_ghost1_pos == 1) {
-            new_ghost1_y = -1; //move up 1
-            new_ghost1_x = 0;
-        } else if(new_ghost1_pos == 2) {
-            new_ghost1_y = 0; 
-            new_ghost1_x = 1; //move right 1
-        } else if(new_ghost1_pos == 3) {
-            new_ghost1_y = 1; //move down 1
-            new_ghost1_x = 0;
-        } else  { //if new position = 4
-            new_ghost1_y = 0;
-            new_ghost1_x = -1; //move left 1
-        }
-
-        //check that new ghost position won't be inside a wall, continue generating random numbers until ghost is in valid place:
-        while((maze[ghost1_y + new_ghost1_y][ghost1_x + new_ghost1_x] == '|') || (maze[ghost1_y + new_ghost1_y][ghost1_x + new_ghost1_x] == '-') ||
-                ((ghost1_y + new_ghost1_y) < 0) || ((ghost1_y + new_ghost1_y) > 29) || ((ghost1_x + new_ghost1_x) < 0) || ((ghost1_x + new_ghost1_x) > 29)) {
-            new_ghost1_pos = (rand() % 4 + 1);
-        
+            //printing total number of dots for testing:
+            move(33,0);
+            printw("Pac Dots Remaining: %d", dot_count);
+            refresh();
+            
+            //changing and printing ghosts' current position (ghost movement):
+            int new_ghost1_y, new_ghost1_x;
+            int new_ghost1_pos = (rand() % 4 + 1);
+            
             if(new_ghost1_pos == 1) {
                 new_ghost1_y = -1; //move up 1
                 new_ghost1_x = 0;
@@ -129,37 +109,57 @@ int main() {
                 new_ghost1_y = 0; 
                 new_ghost1_x = 1; //move right 1
             } else if(new_ghost1_pos == 3) {
-                new_ghost1_y = -1; //move down 1
+                new_ghost1_y = 1; //move down 1
                 new_ghost1_x = 0;
             } else  { //if new position = 4
                 new_ghost1_y = 0;
                 new_ghost1_x = -1; //move left 1
             }
+
+            //check that new ghost position won't be inside a wall, continue generating random numbers until ghost is in valid place:
+            while((maze[ghost1_y + new_ghost1_y][ghost1_x + new_ghost1_x] == '|') || (maze[ghost1_y + new_ghost1_y][ghost1_x + new_ghost1_x] == '-') ||
+                    ((ghost1_y + new_ghost1_y) < 0) || ((ghost1_y + new_ghost1_y) > 29) || ((ghost1_x + new_ghost1_x) < 0) || ((ghost1_x + new_ghost1_x) > 29)) {
+                new_ghost1_pos = (rand() % 4 + 1);
+            
+                if(new_ghost1_pos == 1) {
+                    new_ghost1_y = -1; //move up 1
+                    new_ghost1_x = 0;
+                } else if(new_ghost1_pos == 2) {
+                    new_ghost1_y = 0; 
+                    new_ghost1_x = 1; //move right 1
+                } else if(new_ghost1_pos == 3) {
+                    new_ghost1_y = -1; //move down 1
+                    new_ghost1_x = 0;
+                } else  { //if new position = 4
+                    new_ghost1_y = 0;
+                    new_ghost1_x = -1; //move left 1
+                }
+            }
+            //update new ghost coordinates:
+            ghost1_y += new_ghost1_y;
+            ghost1_x += new_ghost1_x;
+            move(ghost1_y + 1,ghost1_x + 1);
+            
+            printw("G");
+            refresh();
+
+            //printing ghost1 coordinates for debugging:
+            /*move(34,0);
+            printw("Random Number: %d", new_ghost1_pos);
+            refresh();
+            move(35,0);
+            printw("Ghost1 Position (y,x): %d,%d", ghost1_y, ghost1_x);
+            refresh();*/
+
+            int x, y;
+            x = y = 1;
+            move(y,x); //moves cursor to upper-left entrance of maze
+            refresh();
+            sleep(1);
         }
+
         
-        //update new ghost coordinates:
-        ghost1_y += new_ghost1_y;
-        ghost1_x += new_ghost1_x;
-        move(ghost1_y + 1,ghost1_x + 1);
-        sleep(.1);
-        printw("G");
-        refresh();
-
-        //printing ghost1 coordinates for debugging:
-        move(34,0);
-        printw("Random Number: %d", new_ghost1_pos);
-        refresh();
-        move(35,0);
-        printw("Ghost1 Position (y,x): %d,%d", ghost1_y, ghost1_x);
-        refresh();
-
-        int x, y;
-        x = y = 1;
-        move(y,x); //moves cursor to upper-left entrance of maze
-        refresh();
-
-        key = getch();
-    }
+    //}
 
     refresh();
     endwin();
