@@ -97,10 +97,10 @@ int main() {
     init_pair(1, COLOR_WHITE, COLOR_BLACK); //maze is WHITE
     init_pair(2, COLOR_YELLOW, COLOR_BLACK); //Pacman is YELLOW
     init_pair(3, COLOR_RED, COLOR_BLACK); // ghost1 is RED
-    init_pair(4, COLOR_GREEN, COLOR_BLACK); //ghost2 is GREEN (no orange available for the classic color :( )
+    init_pair(4, COLOR_GREEN, COLOR_BLACK); //ghost2 is GREEN
     init_pair(5, COLOR_CYAN, COLOR_BLACK); // ghost3 is CYAN
-    init_pair(6, COLOR_MAGENTA, COLOR_BLACK); //ghost4 is MAGENTA (closest color to pink for the classic color (: )
-    init_pair(7, COLOR_BLUE, COLOR_BLACK); //ghosts will turn BLUE when Pacman is invincible
+    init_pair(6, COLOR_MAGENTA, COLOR_BLACK); //player 2 will be MAGENTA, for Pacwoman!
+    init_pair(7, COLOR_BLUE, COLOR_BLACK); //ghost4 is BLUE
 
     curs_set(0); //set to 0 to hide cursor (KAO)
 
@@ -205,9 +205,9 @@ int main() {
 
             if(power == 1) //if powerup ON then-- (KAO)
             {
-                attron(COLOR_PAIR(7));
+                attron(COLOR_PAIR(3));
                 printw("X"); //ghost turns into an "X" and can be eaten (KAO)
-                attroff(COLOR_PAIR(7));
+                attroff(COLOR_PAIR(3));
             }
 
             else //if powerup OFF then-- (KAO)
@@ -225,9 +225,9 @@ int main() {
 
             if(power == 1) //if powerup ON then-- (KAO)
             {
-                attron(COLOR_PAIR(7));
+                attron(COLOR_PAIR(4));
                 printw("X"); //ghost turns into an "X" and can be eaten (KAO)
-                attroff(COLOR_PAIR(7));
+                attroff(COLOR_PAIR(4));
             }
 
             else //if powerup OFF then-- (KAO)
@@ -245,9 +245,9 @@ int main() {
 
             if(power == 1) //if powerup ON then-- (KAO)
             {
-                attron(COLOR_PAIR(7));
+                attron(COLOR_PAIR(5));
                 printw("X"); //ghost turns into an "X" and can be eaten (KAO)
-                attroff(COLOR_PAIR(7));
+                attroff(COLOR_PAIR(5));
             }
 
             else //if powerup OFF then-- (KAO)
@@ -272,9 +272,9 @@ int main() {
 
             else //if powerup OFF then-- (KAO)
             {
-                attron(COLOR_PAIR(6));
+                attron(COLOR_PAIR(7));
                 printw("G"); //stay as default "G" (KAO)
-                attroff(COLOR_PAIR(6));
+                attroff(COLOR_PAIR(7));
             }
         }
         refresh();
