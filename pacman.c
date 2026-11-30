@@ -32,6 +32,8 @@ void gameOverCheck(); //function prototype (Emily Hendershot)
 
 void gameOverScreen(); //function prototype (Emily Hendershot)
 
+void winningScreen(); //function prototype (Emily Hendershot)
+
 //the maze array: (Emily Hendershot)
 char maze[30][30] = {
     //   0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25  26  27  28  29
@@ -74,6 +76,16 @@ int new_ghost1_x, new_ghost1_y, new_ghost2_x, new_ghost2_y, new_ghost3_x, new_gh
 int main() {
     //standard ncurses setup: (Emily Hendershot)
     initscr();
+
+    //setting up color: (Emily Hendershot)
+    start_color();
+    init_pair(1, COLOR_WHITE, COLOR_BLACK); //maze is WHITE
+    init_pair(2, COLOR_YELLOW, COLOR_BLACK); //Pacman is YELLOW
+    init_pair(3, COLOR_RED, COLOR_BLACK); // ghost1 is RED
+    init_pair(4, COLOR_GREEN, COLOR_BLACK); //ghost2 is GREEN (no orange available for the classic color :( )
+    init_pair(5, COLOR_CYAN, COLOR_BLACK); // ghost3 is CYAN
+    init_pair(6, COLOR_MAGENTA, COLOR_BLACK); //ghost4 is MAGENTA (closest color to pink for the classic color (: )
+
     int key;
     keypad(stdscr, TRUE); //enables keyboard input
     noecho(); //disables "echoing" what's typed to the screen
@@ -93,20 +105,34 @@ int main() {
 
         //~~~~~PACMAN SPAWN~~~~~
         move(pacY + 1, pacX + 1); //start at top left corner
+        attron(COLOR_PAIR(2)); //Pacman's color is set to YELLOW (Emily Hendershot)
         addch('P'); //PACMAN
+        attroff(COLOR_PAIR(2));
         refresh(); //apply changes
         key = getch();
         pacMoveEat(maze, key); //pass key to function~
 
         //ghosts spawn: (Emily Hendershot)
         move(ghost1_y + 1,ghost1_x + 1);
+        attron(COLOR_PAIR(3));
         printw("G");
+        attroff(COLOR_PAIR(3));
+
         move(ghost2_y + 1,ghost2_x + 1);
+        attron(COLOR_PAIR(4));
         printw("G");
+        attroff(COLOR_PAIR(4));
+
         move(ghost3_y + 1,ghost3_x + 1);
+        attron(COLOR_PAIR(5));
         printw("G");
+        attroff(COLOR_PAIR(5));
+
         move(ghost4_y + 1,ghost4_x + 1);
+        attron(COLOR_PAIR(6));
         printw("G");
+        attroff(COLOR_PAIR(6));
+
         refresh();
         
         //----------------------------------------------------
@@ -135,17 +161,11 @@ int main() {
             // Checks if the number of Pac Dots remaining is
             // zero. If so, the game ends with a WINNING message.
             //----------------------------------------------------
-            if(dot_count == 0) {
-                nodelay(stdscr, FALSE);
-                clear();
-                move(15,15);
-                printw("CONGRATS, YOU WON!");
-                move(20,15);
-                printw("Press ANY KEY to QUIT");
-                refresh();
-                key = getch();
-                endwin();
-                return 0;
+            if(dot_count == 149) {
+                winningScreen();
+            }
+            if(gameOver == TRUE) {
+                return 0; //end game
             }
 
             //moves player in new direction based on input (Emily Hendershot)
@@ -240,6 +260,7 @@ void pacMoveEat(char maze[30][30], int key)
 // basic instructions are also printed to the screen.
 //----------------------------------------------------
 void gameDraw() {
+    attron(COLOR_PAIR(1)); //sets up B/W color scheme: maze itself is WHITE against a BLACK background
     //drawing the outer 30x30 borders
         mvhline(0,1,0,30);
         mvhline(31,1,0,30);
@@ -266,7 +287,7 @@ void gameDraw() {
 
         //printing basic playing instructions: (Emily Hendershot)
         move(33,0);
-        printw("Use WASD to change direction/move.");
+        printw("Use WASD to change direction/move, Ctl+C to quit.");
         move(34,0);
         printw("Avoid the ghosts.");
         move(35,0);
@@ -280,6 +301,8 @@ void gameDraw() {
         mvvline(37,24,0,1);
         move(37,1);
         printw("Pac Dots Remaining: %d", dot_count);
+
+        attroff(COLOR_PAIR(1));
 }
 
 //----------------------------------------------------
@@ -617,9 +640,38 @@ void gameOverScreen() {
     nodelay(stdscr, FALSE);
     clear();
     move(15,15);
+    attron(COLOR_PAIR(3)); 
     printw("GAME OVER");
+    attroff(COLOR_PAIR(3));
     move(20,15);
+    attron(COLOR_PAIR(1)); 
     printw("Press ANY KEY to QUIT");
+    attroff(COLOR_PAIR(1));
+    refresh();
+    getch();
+    endwin();
+    gameOver = TRUE;
+}
+
+//----------------------------------------------------
+// WINNING SCREEN: (Emily Hendershot)
+// If the player has eaten all the Pac Dots without
+// hitting a ghost, the WINNING screen is printed and
+// the player is prompted to press any key, which
+// sets gameOver to TRUE, prompting the program to
+// end.
+//----------------------------------------------------
+void winningScreen() {
+    nodelay(stdscr, FALSE);
+    clear();
+    move(15,15);
+    attron(COLOR_PAIR(2)); 
+    printw("CONGRATS, YOU WON!");
+    attroff(COLOR_PAIR(2));
+    move(20,15);
+    attron(COLOR_PAIR(1)); 
+    printw("Press ANY KEY to QUIT");
+    attroff(COLOR_PAIR(1));
     refresh();
     getch();
     endwin();
