@@ -13,7 +13,7 @@
 int pacY = 0; //pacman at y=0 (KAO)
 int pacX = 0; //pacman at x=0 (KAO)
 
-//declaring some global variables: (Emily Hendershot)
+//declaring some global variables: (EH)
 char pacDir = 'D'; //pacman starts game moving right until player changes direction or hits a wall
 char ghost1Dir, ghost2Dir, ghost3Dir,ghost4Dir; //will be used to store each ghost's current direction they're moving in
 int hundredthSecs = 0; //sets hundredth-second counter to 0
@@ -34,19 +34,19 @@ int introScreen(); //function prototype (KAO)
 
 void pacMoveEat(char maze[30][30], int key);//function prototype (KAO)
 
-void ghostsPlace(); //function prototype (Emily Hendershot)
+void ghostsPlace(); //function prototype (EH)
 
-void gameDraw(); //function prototype (Emily Hendershot)
+void gameDraw(); //function prototype (EH)
 
-void ghostMvt(); //function prototype (Emily Hendershot)
+void ghostMvt(); //function prototype (EH)
 
-void gameOverCheck(); //function prototype (Emily Hendershot)
+void gameOverCheck(); //function prototype (EH)
 
-void gameOverScreen(); //function prototype (Emily Hendershot)
+void gameOverScreen(); //function prototype (EH)
 
-void winningScreen(); //function prototype (Emily Hendershot)
+void winningScreen(); //function prototype (EH)
 
-//the maze array: (Emily Hendershot)
+//the maze array: (EH)
 char maze[30][30] = {
     //   0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25  26  27  28  29
 /*0*/ {' ',' ',' ',' ',' ',' ','.',' ','.',' ','.',' ','.',' ','.',' ',' ',' ',' ',' ',' ',' ','.',' ','.',' ','.',' ','.',' '},
@@ -81,18 +81,18 @@ char maze[30][30] = {
 /*29*/{' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' '},
 };   
 
-//declaring global ghost coordinate variables: (Emily Hendershot)
+//declaring global ghost coordinate variables: (EH)
 int ghost1_x, ghost1_y, ghost2_x, ghost2_y, ghost3_x, ghost3_y, ghost4_x, ghost4_y;
 int new_ghost1_x, new_ghost1_y, new_ghost2_x, new_ghost2_y, new_ghost3_x, new_ghost3_y, new_ghost4_x, new_ghost4_y;
 
 int main() {
-    //standard ncurses setup: (Emily Hendershot)
+    //standard ncurses setup: (EH)
     initscr();
     int key;
     keypad(stdscr, TRUE); //enables keyboard input
     noecho(); //disables "echoing" what's typed to the screen
 
-    //setting up color: (Emily Hendershot)
+    //setting up color: (EH)
     start_color();
     init_pair(1, COLOR_WHITE, COLOR_BLACK); //maze is WHITE
     init_pair(2, COLOR_YELLOW, COLOR_BLACK); //Pacman is YELLOW
@@ -116,13 +116,13 @@ int main() {
             case '1': //START GAME
             isCoop = FALSE;
             clear();
-            ghostsPlace(); //ghosts are placed (Emily Hendershot)
+            ghostsPlace(); //ghosts are placed (EH)
             break;
             
             case '2':
             isCoop = TRUE;
             clear();
-            ghostsPlace(); //ghosts are placed (Emily Hendershot)
+            ghostsPlace(); //ghosts are placed (EH)
             break;
 
             case '3':
@@ -162,26 +162,26 @@ int main() {
     }
 
     //----------------------------------------------------
-    // MAIN GAME LOOP (while loop by Emily Hendershot)
+    // MAIN GAME LOOP (while loop by EH)
     // In order to have a good response time between
     // player input and visual changes in the game, 
     // getch() is called every 0.01 seconds.
     //----------------------------------------------------
     while(1) {
-        nodelay(stdscr, TRUE); //loop continues regardless of player input (Emily Hendershot)
+        nodelay(stdscr, TRUE); //loop continues regardless of player input (EH)
 
-        gameDraw(); //draws maze in its current state (Emily Hendershot)
+        gameDraw(); //draws maze in its current state (EH)
 
         //~~~~~PACMAN SPAWN~~~~~
         move(pacY + 1, pacX + 1); //start at top left corner
-        attron(COLOR_PAIR(2)); //Pacman's color is set to YELLOW (Emily Hendershot)
+        attron(COLOR_PAIR(2)); //Pacman's color is set to YELLOW (EH)
         addch('P'); //PACMAN
         attroff(COLOR_PAIR(2));
         refresh(); //apply changes
         key = getch();
         pacMoveEat(maze, key); //pass key to function~
 
-        //~~~~~TIMER~~~~~ (KAO)
+        //~~~~~TIMER~~~~~ (KAO)s
         if(power == 1) //if powerup ON (KAO)
         {
             struct timespec currentTime; //store current time (KAO)
@@ -196,7 +196,7 @@ int main() {
             }
         }
 
-        //ghosts spawn, and are colored based on current state (Emily Hendershot)
+        //ghosts spawn, and are colored based on current state (EH)
         //ghost status check and transformation (KAO)
         //~ Ghost 1 ~
         if(g1State == 1) //if ghost is alive (1) (KAO)
@@ -281,14 +281,14 @@ int main() {
         
 
         //----------------------------------------------------
-        // HALF-SECOND VISUAL UPDATE (Emily Hendershot)
-        // Every half second, the positions of Pacman and
-        // the ghosts and the number of Pac Dots remaining
-        // are updated for the player to see.
+        // VISUAL UPDATE (EH)
+        // Three tenths of a second, the positions of Pacman
+        // and the ghosts and the number of Pac Dots 
+        // remaining are updated for the player to see.
         //----------------------------------------------------
         if(hundredthSecs >= 30) {
             //----------------------------------------------------
-            // GAME OVER CHECK: (Emily Hendershot)
+            // GAME OVER CHECK: (EH)
             // Calls the gameOverCheck function to see if Pacman
             // has collided with a ghost.
             // This is done BEFORE the WINNING check, because if
@@ -303,7 +303,7 @@ int main() {
             }
 
             //----------------------------------------------------
-            // WINNING CHECK: (Emily Hendershot)
+            // WINNING CHECK: (EH)
             // Checks if the number of Pac Dots remaining is
             // zero. If so, the game ends with a WINNING message.
             //----------------------------------------------------
@@ -315,7 +315,7 @@ int main() {
             }
 
             //~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-            //Pacman movement (KAO) originally made as if statements but chenged to switch (Emily Hendershot)
+            //Pacman movement (KAO) originally made as if statements but changed to switch (EH)
             //~~~~~~~~~~~~~~~~~~~~~~~~~~~~
             switch(pacDir)
             {
@@ -348,14 +348,14 @@ int main() {
                     break;
             }
 
-            ghostMvt(); //ghosts move (Emily Hendershot)
+            ghostMvt(); //ghosts move (EH)
             
-            hundredthSecs = 0;  //hundredth-second counter is reset (Emily Hendershot)
+            hundredthSecs = 0;  //hundredth-second counter is reset (EH)
             refresh();
         
         }
         
-        //the loop pauses for 0.01 seconds before continuing, and updates the hundredth-seconds counter: (Emily Hendershot)
+        //the loop pauses for 0.01 seconds before continuing, and updates the hundredth-seconds counter: (EH)
         napms(10);
         hundredthSecs++;
     }
@@ -460,7 +460,7 @@ void pacMoveEat(char maze[30][30], int key)
 }
 
 //----------------------------------------------------
-// DRAWING THE MAZE (Emily Hendershot)
+// DRAWING THE MAZE (EH)
 // Draws the maze borders (30x30 chars) and the
 // maze's interior walls and Pac Dots.
 // The current number of Pac Dots in the maze and 
@@ -492,28 +492,29 @@ void gameDraw() {
             }
         }
 
-        //printing basic playing instructions: (Emily Hendershot)
+        //printing basic playing instructions: (EH)
         move(33,0);
         printw("Use WASD to change direction/move.");
         move(34,0);
-        printw("Avoid the ghosts.");
+        printw("Avoid the ghosts. Consume Power Pellets (O) to EAT them!");
         move(35,0);
         printw("Eat all the dots to WIN!");
         refresh();
 
-        //printing total number of dots and a box around the message: (Emily Hendershot)
-        mvhline(36,0,0,25);
-        mvhline(38,0,0,25);
+        //printing total number of dots and a box around the message: (EH)
+        mvhline(36,0,0,27);
+        mvhline(38,0,0,27);
         mvvline(37,0,0,1);
-        mvvline(37,24,0,1);
+        mvvline(37,26,0,1);
         move(37,1);
-        printw("Pac Dots Remaining: %d", dot_count);
+        printw("Pac Dots Remaining: %d  ", dot_count);
+        refresh();
 
         attroff(COLOR_PAIR(1));
 }
 
 //----------------------------------------------------
-// GHOST PLACEMENT (Emily Hendershot)
+// GHOST PLACEMENT (EH)
 // Generates a random number between 0 and 29 for 
 // x and y-coordinates for each ghost, then prints
 // them to the screen.
@@ -551,7 +552,7 @@ void ghostsPlace() {
 }
 
 //----------------------------------------------------
-// GHOST MOVEMENT (Emily Hendershot)
+// GHOST MOVEMENT (EH)
 // Generates a random number between 1 and 4 for the
 // direction that each ghost will move in, then
 // checks if the new position is valid.
@@ -739,7 +740,7 @@ void ghostMvt() {
 }
 
 //----------------------------------------------------
-// GAME OVER CHECK: (Emily Hendershot)
+// GAME OVER CHECK: (EH)
 // Checks if a ghost is in the same position as
 // Pacman, OR if if a ghost is in the same position 
 // as Pacman just was AND they are moving in OPPOSITE 
@@ -898,7 +899,7 @@ void gameOverCheck() {
 }
 
 //----------------------------------------------------
-// GAME OVER SCREEN: (Emily Hendershot)
+// GAME OVER SCREEN: (EH)
 // If the gameOverCheck function calls this function,
 // the GAME OVER screen is printed and the player is
 // prompted to press any key, which sets gameOver
@@ -925,7 +926,7 @@ void gameOverScreen() {
 }
 
 //----------------------------------------------------
-// WINNING SCREEN: (Emily Hendershot)
+// WINNING SCREEN: (EH)
 // If the player has eaten all the Pac Dots without
 // hitting a ghost, the WINNING screen is printed and
 // the player is prompted to press any key, which
