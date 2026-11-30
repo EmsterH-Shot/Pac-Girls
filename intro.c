@@ -1,0 +1,891 @@
+//----------------------------------------------------
+// WHEN COMPILING: gcc name_of_file.c -lncurses
+//----------------------------------------------------
+
+#include <ncurses.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <unistd.h>
+#include <stdbool.h>
+
+//Pacman starts at the top left corner (0, 0) (KAO)
+int pacY = 0; //pacman at y=0 (KAO)
+int pacX = 0; //pacman at x=0 (KAO)
+
+//declaring some global variables: (Emily Hendershot)
+char pacDir = 'D'; //pacman starts game moving right until player changes direction or hits a wall
+char ghost1Dir, ghost2Dir, ghost3Dir,ghost4Dir; //will be used to store each ghost's current direction they're moving in
+int hundredthSecs = 0; //sets hundredth-second counter to 0
+int dot_count; //number of Pac Dots
+bool gameOver = FALSE; //set to FALSE until Pacman is hit by a ghost (see GAME OVER CHECK and GAME OVER SCREEN)
+bool isCoop = FALSE; //false: single player, true: co-op (KAO)
+
+int power = 0; //powerup set to off by default (KAO)
+struct timespec powerTime; //time limit for power pellet powerup (KAO)
+
+//Track ghost status: 1-alive or 0-dead (KAO)
+int g1State = 1; //set ghost state as alive: 1
+int g2State = 1; //set ghost state as alive: 1
+int g3State = 1; //set ghost state as alive: 1
+int g4State = 1; //set ghost state as alive: 1
+
+int introScreen(); //function prototype (KAO)
+
+void pacMoveEat(char maze[30][30], int key);//function prototype (KAO)
+
+void ghostsPlace(); //function prototype (Emily Hendershot)
+
+void gameDraw(); //function prototype (Emily Hendershot)
+
+void ghostMvt(); //function prototype (Emily Hendershot)
+
+void gameOverCheck(); //function prototype (Emily Hendershot)
+
+void gameOverScreen(); //function prototype (Emily Hendershot)
+
+//the maze array: (Emily Hendershot)
+char maze[30][30] = {
+    //   0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25  26  27  28  29
+/*0*/ {' ',' ',' ',' ',' ',' ','.',' ','.',' ','.',' ','.',' ','.',' ',' ',' ',' ',' ',' ',' ','.',' ','.',' ','.',' ','.',' '},
+/*1*/ {' ','|',' ',' ',' ','|',' ','.',' ','.',' ','.',' ','.',' ','|','|',' ',' ',' ','|','|',' ','.',' ','.',' ','.',' ','.'},
+/*2*/ {' ','|',' ',' ',' ','|','.',' ','.',' ','.',' ','.',' ','.','|','|',' ',' ',' ','|','|','.',' ','.',' ','.',' ','.',' '},
+/*3*/ {' ','|',' ',' ',' ','|',' ','.',' ','.',' ','.',' ','.',' ','|','|',' ',' ',' ','|','|',' ','.',' ','.',' ','.',' ','.'},
+/*4*/ {' ','|',' ',' ',' ','|','.',' ','.',' ','.',' ','.',' ','.','|','|',' ',' ',' ','|','|','.',' ','.',' ','.',' ','.',' '},
+/*5*/ {' ','|',' ',' ',' ','|',' ','.',' ','.',' ','.',' ','.',' ','|','|',' ','.',' ','|','|',' ','.',' ','.',' ','.',' ','.'},
+/*6*/ {' ','|',' ','-','-','|','.',' ','.',' ','.',' ','.',' ','.','|','|',' ',' ',' ','|','|','.',' ','.',' ','.',' ','.',' '},
+/*7*/ {' ','|','.',' ',' ','|',' ','.',' ','.',' ','.',' ','.',' ','|','|',' ',' ',' ','|','|',' ','.',' ','.',' ','.',' ','.'},
+/*8*/ {' ','|','-','-',' ','|',' ',' ','|','-','-','-','|',' ',' ','|','|',' ',' ',' ','|','|',' ',' ',' ','|','-',' ','-','|'},
+/*9*/ {' ','|',' ',' ',' ','|',' ',' ',' ',' ','.',' ','|',' ',' ','|','|',' ',' ',' ','|','|',' ',' ',' ','|',' ',' ',' ','|'},
+/*10*/{' ','|',' ',' ',' ','|',' ',' ','|',' ',' ',' ',' ',' ',' ','|','|',' ',' ',' ','|','|',' ',' ',' ','|',' ',' ',' ','|'},
+/*11*/{' ','|',' ',' ',' ','|',' ',' ','|','-','-','-','|',' ',' ','|','|',' ',' ',' ','|','|',' ',' ',' ','|',' ','.',' ','|'},
+/*12*/{' ','|',' ',' ',' ','|',' ',' ','|',' ',' ',' ',' ',' ',' ','|','|',' ',' ',' ','|','|',' ',' ',' ','|',' ',' ',' ','|'},
+/*13*/{' ','|',' ',' ',' ','|',' ',' ','|',' ',' ',' ',' ',' ',' ','|','|',' ',' ',' ','|','|',' ',' ',' ','|',' ',' ',' ','|'},
+/*14*/{' ','|',' ',' ',' ','|',' ',' ','|','-','-','-','-',' ',' ','|','|',' ',' ',' ','|','|',' ',' ',' ','|','-',' ','-','|'},
+/*15*/{' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' '},
+/*16*/{' ','|',' ',' ',' ','|','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','|','|','.',' ','.',' ','.',' ','.','|'},
+/*17*/{' ','|',' ',' ',' ','|',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.','|','|',' ','.',' ','.',' ','.',' ','|'},
+/*18*/{' ','|',' ',' ',' ','|','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','|','|','.',' ','.',' ','.',' ','.','|'},
+/*19*/{'.','|',' ',' ',' ','|',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.','|','|',' ','.',' ','.',' ','.',' ','|'},
+/*20*/{' ','|',' ',' ',' ','|','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','|','|','.',' ','.',' ','.',' ','.','|'},
+/*21*/{' ','|',' ',' ',' ','|',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.','|','|',' ','.',' ','.',' ','.',' ','|'},
+/*22*/{' ','|',' ',' ','.','|','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','.',' ','|','|','.',' ','.',' ','.',' ','.','|'},
+/*23*/{' ','|',' ','|',' ','|',' ',' ','|','-',' ','-','|',' ',' ','|','-','-','|',' ','|','|',' ',' ',' ','|','-',' ','-','|'},
+/*24*/{' ','|',' ','|',' ','|',' ',' ','|',' ',' ',' ','|',' ',' ','|',' ',' ','|',' ','|','|',' ',' ',' ','|',' ',' ',' ','|'},
+/*25*/{' ','|',' ','|',' ','|',' ',' ','|',' ',' ',' ','|',' ',' ','|',' ',' ',' ',' ','|','|',' ',' ',' ','|',' ',' ',' ','|'},
+/*26*/{' ','|',' ','|',' ','|',' ',' ','|',' ','.',' ','|',' ',' ','|',' ',' ',' ',' ','|','|',' ',' ',' ','|',' ','.',' ','|'},
+/*27*/{' ','|',' ','|',' ','|',' ',' ','|',' ',' ',' ','|',' ',' ','|',' ',' ',' ',' ','|','|',' ',' ',' ','|',' ',' ',' ','|'},
+/*28*/{' ','|','-','|','-','|',' ',' ','|','-',' ','-','|',' ',' ','|',' ',' ',' ',' ','|','|',' ',' ',' ','|','-',' ','-','|'},
+/*29*/{' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' ',' '},
+};   
+
+//declaring global ghost coordinate variables: (Emily Hendershot)
+int ghost1_x, ghost1_y, ghost2_x, ghost2_y, ghost3_x, ghost3_y, ghost4_x, ghost4_y;
+int new_ghost1_x, new_ghost1_y, new_ghost2_x, new_ghost2_y, new_ghost3_x, new_ghost3_y, new_ghost4_x, new_ghost4_y;
+
+int main() {
+    //standard ncurses setup: (Emily Hendershot)
+    initscr();
+    int key;
+    keypad(stdscr, TRUE); //enables keyboard input
+    noecho(); //disables "echoing" what's typed to the screen
+
+    curs_set(0); //set to 0 to hide cursor (KAO)
+
+    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    //Welcome screen choices- (KAO)
+    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    while(1)
+    {
+        int menuChoice = introScreen();
+
+        switch(menuChoice)
+        {
+            case '1': //START GAME
+            isCoop = FALSE;
+            clear();
+            ghostsPlace(); //ghosts are placed (Emily Hendershot)
+            break;
+            
+            case '2':
+            isCoop = TRUE;
+            clear();
+            ghostsPlace(); //ghosts are placed (Emily Hendershot)
+            break;
+
+            case '3':
+            endwin();
+            return 0;
+
+            default:
+            break;
+        }
+
+        if(menuChoice == '1' || menuChoice == '2')
+        {
+            break; //exit menu loop, start game
+        }
+    }
+
+
+
+    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    //Power Pellet Generator - randomly add 4 power pellets to the maze-
+    //each time a new game starts. The pellets give a 10 second powerup-
+    //allowing Pacman to eat the ghosts and obtain immunity for that period
+    //(KAO)
+    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    int pellets = 0; //pellets that will be rand placed (KAO)
+
+    while(pellets < 4) //limit to 4 pellets (KAO)
+    {
+        int pelletY = rand() % 30; //rand place for pellet at pos Y (KAO)
+        int pelletX = rand() % 30; //rand place for pellet at pos X (KAO)
+
+        if(maze[pelletY][pelletX] == ' ') //if that coordinate is empty then-- (KAO)
+        {
+            maze[pelletY][pelletX] = 'O'; //place pellet (KAO)
+            pellets++; //a new pellet was added (KAO)
+        }
+    }
+
+    //----------------------------------------------------
+    // MAIN GAME LOOP (while loop by Emily Hendershot)
+    // In order to have a good response time between
+    // player input and visual changes in the game, 
+    // getch() is called every 0.01 seconds.
+    //----------------------------------------------------
+    while(1) {
+        nodelay(stdscr, TRUE); //loop continues regardless of player input (Emily Hendershot)
+
+        gameDraw(); //draws maze in its current state (Emily Hendershot)
+
+        //~~~~~PACMAN SPAWN~~~~~
+        move(pacY + 1, pacX + 1); //start at top left corner
+        addch('P'); //PACMAN
+        refresh(); //apply changes
+        key = getch();
+        pacMoveEat(maze, key); //pass key to function~
+
+        //~~~~~TIMER~~~~~ (KAO)
+        if(power == 1) //if powerup ON (KAO)
+        {
+            struct timespec currentTime; //store current time (KAO)
+            clock_gettime(CLOCK_MONOTONIC, &currentTime); //get real time (KAO)
+
+            //check if 10 seconds passed (KAO)
+            if(currentTime.tv_sec > powerTime.tv_sec || //if curr time is more than power time (10 secs) OR
+            //curr time and powerup time is equal AND if so are curr nanosecs greater or equal than powerup limit of nanosecs (KAO)
+            (currentTime.tv_sec == powerTime.tv_sec && currentTime.tv_nsec >= powerTime.tv_nsec))
+            {
+                power = 0; //powerup OFF (KAO)
+            }
+        }
+
+        //ghosts spawn: (Emily Hendershot)
+        //ghost status check and transformation (KAO)
+        //~ Ghost 1 ~
+        if(g1State == 1) //if ghost is alive (1) (KAO)
+        {
+            move(ghost1_y + 1,ghost1_x + 1);
+
+            if(power == 1) //if powerup ON then-- (KAO)
+            {
+                printw("X"); //ghost turns into an "X" and can be eaten (KAO)
+            }
+
+            else //if powerup OFF then-- (KAO)
+            {
+                printw("G"); //stay as default "G" (KAO)
+            } 
+        }
+        
+        //~ Ghost 2 ~
+        if(g2State == 1) //if ghost is alive (1)
+        {
+            move(ghost2_y + 1,ghost2_x + 1);
+
+            if(power == 1) //if powerup ON then-- (KAO)
+            {
+                printw("X"); //ghost turns into an "X" and can be eaten (KAO)
+            }
+
+            else //if powerup OFF then-- (KAO)
+            {
+                printw("G"); //stay as default "G" (KAO)
+            }
+        }
+
+        //~ Ghost 3 ~
+        if(g3State == 1) //if ghost is alive (1)
+        {
+            move(ghost3_y + 1,ghost3_x + 1);
+
+            if(power == 1) //if powerup ON then-- (KAO)
+            {
+                printw("X"); //ghost turns into an "X" and can be eaten (KAO)
+            }
+
+            else //if powerup OFF then-- (KAO)
+            {
+                printw("G"); //stay as default "G" (KAO)
+            }
+        }
+
+        //~ Ghost 4 ~
+        if(g4State == 1) //if ghost is alive (1)
+        {
+            move(ghost4_y + 1,ghost4_x + 1);
+
+            if(power == 1) //if powerup ON then-- (KAO)
+            {
+                printw("X"); //ghost turns into an "X" and can be eaten (KAO)
+            }
+
+            else //if powerup OFF then-- (KAO)
+            {
+                printw("G"); //stay as default "G" (KAO)
+            }
+        }
+        refresh();
+        
+
+        //----------------------------------------------------
+        // HALF-SECOND VISUAL UPDATE (Emily Hendershot)
+        // Every half second, the positions of Pacman and
+        // the ghosts and the number of Pac Dots remaining
+        // are updated for the player to see.
+        //----------------------------------------------------
+        if(hundredthSecs >= 50) {
+            //----------------------------------------------------
+            // GAME OVER CHECK: (Emily Hendershot)
+            // Calls the gameOverCheck function to see if Pacman
+            // has collided with a ghost.
+            // This is done BEFORE the WINNING check, because if
+            // Pacman collides with a ghost while getting the
+            // last Pac Dot, that still counts as getting hit by
+            // a ghost!
+            //----------------------------------------------------
+            gameOverCheck(); 
+            if(gameOver == TRUE) {
+                endwin();
+                return 0; //end game
+            }
+
+            //----------------------------------------------------
+            // WINNING CHECK: (Emily Hendershot)
+            // Checks if the number of Pac Dots remaining is
+            // zero. If so, the game ends with a WINNING message.
+            //----------------------------------------------------
+            if(dot_count == 0) {
+                nodelay(stdscr, FALSE);
+                clear();
+                move(15,15);
+                printw("CONGRATS, YOU WON!");
+                move(20,15);
+                printw("Press ANY KEY to QUIT");
+                refresh();
+                key = getch();
+                endwin();
+                return 0;
+            }
+
+            //~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+            //Pacman movement (KAO) originally made as if statements but chenged to switch (Emily Hendershot)
+            //~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+            switch(pacDir)
+            {
+                case 'W': //move UP (KAO)
+                    //if not maze walls, decrement pacY to check above, while keeping the X position (KAO)
+                    if((maze[pacY-1][pacX] != '|') && (maze[pacY-1][pacX] != '-') && (pacY-1 >= 0)) {
+                        pacY--; //move up 1 (KAO)
+                    }
+                    break;
+
+                case 'S': //mode DOWN (KAO)
+                    //if not maze walls, increment pacY to check below, while keeping the X position (KAO)
+                    if((maze[pacY+1][pacX] != '|') && (maze[pacY+1][pacX] != '-') && (pacY+1 <= 29)) {
+                        pacY++; //move down 1 (KAO)
+                    }
+                    break;
+
+                case 'A': //move LEFT (KAO)
+                    //if not maze walls, decrement pacX to check left, while keeping the Y position (KAO)
+                    if((maze[pacY][pacX-1] != '|') && (maze[pacY][pacX-1] != '-') && (pacX-1 >= 0)) {
+                        pacX--; //move left 1 (KAO)
+                    }
+                    break;
+
+                case 'D': //move RIGHT (KAO)
+                    //if not maze walls, increment pacX to check right, while keeping the Y position (KAO)
+                    if((maze[pacY][pacX+1] != '|') && (maze[pacY][pacX+1] != '-') && (pacX+1 <= 29)) {
+                        pacX++; //move right 1 (KAO)
+                    }
+                    break;
+            }
+
+            ghostMvt(); //ghosts move (Emily Hendershot)
+            
+            hundredthSecs = 0;  //hundredth-second counter is reset (Emily Hendershot)
+            refresh();
+        
+        }
+        
+        //the loop pauses for 0.01 seconds before continuing, and updates the hundredth-seconds counter: (Emily Hendershot)
+        napms(10);
+        hundredthSecs++;
+    }
+
+    endwin();
+
+    return 0;
+}
+
+//----------------------------------------------------
+// WELCOME SCREEN WITH MENU OPTIONS- KAO
+//----------------------------------------------------
+int introScreen()
+{
+    int menuChoice;
+
+    nodelay(stdscr, FALSE);
+    clear();
+
+    move(10, 27);
+    printw("~----------<^>----------~");
+    move(13, 30);
+    printw("P   A   C   M   A   N");
+    move(15, 27);
+    printw("~----------<^>----------~");
+
+    move(15, 31);
+    printw("~   GAME MENU   ~");
+
+    move(17, 29);
+    printw("[1]   -   Start Game");
+
+    move(18, 29);
+    printw("[2]   -   Co-Op");
+
+    move(19, 29);
+    printw("[3]   -   Quit");
+
+    refresh();
+
+    while(1)
+    {
+        menuChoice = getch();
+
+        if(menuChoice >= '1' && menuChoice <= '3') //if choice withing options
+        {
+            break;
+        }
+    }
+    return menuChoice;
+}
+
+//----------------------------------------------------
+// PACMAN MOVEMENT & EATING DOTS  - KAO
+//----------------------------------------------------
+void pacMoveEat(char maze[30][30], int key)
+{
+    char pacW, pacS, pacA, pacD; //pacW: UP, pacS: DOWN, pacA: LEFT, pacD: RIGHT
+
+    //~~~~~MOVEMENT~~~~~
+    //~ UP ~
+    if((key == 'W' || key == 'w')) //as long as the space above is within the maze
+    {
+        pacDir = 'W';
+    }
+
+    //~ DOWN ~
+    if((key == 'S' || key == 's')) //as long as the space below is within the maze
+    {
+        pacDir = 'S';
+    }
+
+    //~ LEFT ~
+    if((key == 'A' || key == 'a')) //as long as the space to left is within the maze
+    {
+        pacDir = 'A';
+    }
+
+    //~ RIGHT ~
+    if((key == 'D' || key == 'd')) //as long as the space to right is within the maze
+    {
+        pacDir = 'D';
+    }
+
+    //~~~~~EATING~~~~~
+    //~ DOTS ~
+    if(maze[pacY][pacX] == '.') //if there's a dot at that coordinate then--
+    {
+        maze[pacY][pacX] = ' '; //replace with a blank space
+    }
+    
+    //~ POWER PELLETS ~
+    if(maze[pacY][pacX] == 'O') //if there's a power pellet at that coordinate then--
+    {
+        maze[pacY][pacX] = ' '; //replace with a blank space
+
+        power = 1; //powerup is ON
+        clock_gettime(CLOCK_MONOTONIC, &powerTime); //get current time
+        powerTime.tv_sec += 10; //set limit of 10 seconds from current time
+    }
+    
+}
+
+//----------------------------------------------------
+// DRAWING THE MAZE (Emily Hendershot)
+// Draws the maze borders (30x30 chars) and the
+// maze's interior walls and Pac Dots.
+// The current number of Pac Dots in the maze and 
+// basic instructions are also printed to the screen.
+//----------------------------------------------------
+void gameDraw() {
+    //drawing the outer 30x30 borders
+        mvhline(0,1,0,30);
+        mvhline(31,1,0,30);
+        mvvline(0,0,0,32);
+        mvvline(0,31,0,32);
+
+        dot_count = 0;
+        
+        for(int i=0; i<30; i++) {
+            for(int j=0; j<30; j++) {
+                move(j+1, i+1);
+                printw("%c", maze[j][i]);
+                if(maze[j][i] == '.') {
+                    dot_count++;
+                }
+                if(maze[j][i] == '|') { //draw a vertical inner wall
+                    mvvline(j+1,i+1,0,1);
+                }
+                if(maze[j][i] == '-') { //draw a horizontal inner wall
+                    mvhline(j+1,i+1,0,1);
+                }
+            }
+        }
+
+        //printing basic playing instructions: (Emily Hendershot)
+        move(33,0);
+        printw("Use WASD to change direction/move.");
+        move(34,0);
+        printw("Avoid the ghosts.");
+        move(35,0);
+        printw("Eat all the dots to WIN!");
+        refresh();
+
+        //printing total number of dots and a box around the message: (Emily Hendershot)
+        mvhline(36,0,0,25);
+        mvhline(38,0,0,25);
+        mvvline(37,0,0,1);
+        mvvline(37,24,0,1);
+        move(37,1);
+        printw("Pac Dots Remaining: %d", dot_count);
+}
+
+//----------------------------------------------------
+// GHOST PLACEMENT (Emily Hendershot)
+// Generates a random number between 0 and 29 for 
+// x and y-coordinates for each ghost, then prints
+// them to the screen.
+//----------------------------------------------------
+void ghostsPlace() {
+    //randomly placing the 4 ghosts:
+    srand((signed)time(NULL));
+    ghost1_y = (rand() % 29 + 1);
+    ghost1_x = (rand() % 29 + 1);
+    while((maze[ghost1_y][ghost1_x] == '|') || (maze[ghost1_y][ghost1_x] == '-')) {
+        ghost1_y = (rand() % 29 + 1);
+        ghost1_x = (rand() % 29 + 1);
+    }
+
+    ghost2_y = (rand() % 29 + 1);
+    ghost2_x = (rand() % 29 + 1);
+    while((maze[ghost2_y][ghost2_x] == '|') || (maze[ghost2_y][ghost2_x] == '-')) {
+        ghost2_y = (rand() % 29 + 1);
+        ghost2_x = (rand() % 29 + 1);
+    }
+
+    ghost3_y = (rand() % 29 + 1);
+    ghost3_x = (rand() % 29 + 1);
+    while((maze[ghost3_y][ghost3_x] == '|') || (maze[ghost3_y][ghost3_x] == '-')) {
+        ghost3_y = (rand() % 29 + 1);
+        ghost3_x = (rand() % 29 + 1);
+    }
+
+    ghost4_y = (rand() % 29 + 1);
+    ghost4_x = (rand() % 29 + 1);
+    while((maze[ghost4_y][ghost4_x] == '|') || (maze[ghost4_y][ghost4_x] == '-')) {
+        ghost4_y = (rand() % 29 + 1);
+        ghost4_x = (rand() % 29 + 1);
+    }
+}
+
+//----------------------------------------------------
+// GHOST MOVEMENT (Emily Hendershot)
+// Generates a random number between 1 and 4 for the
+// direction that each ghost will move in, then
+// checks if the new position is valid.
+//----------------------------------------------------
+void ghostMvt() {
+    //changing and printing ghosts' current position (ghost movement):
+            int new_ghost1_pos = (rand() % 4 + 1);
+            if(new_ghost1_pos == 1) {
+                new_ghost1_y = -1; //move up 1
+                new_ghost1_x = 0;
+                ghost1Dir = 'W';
+            } else if(new_ghost1_pos == 2) {
+                new_ghost1_y = 0; 
+                new_ghost1_x = 1; //move right 1
+                ghost1Dir = 'D';
+            } else if(new_ghost1_pos == 3) {
+                new_ghost1_y = 1; //move down 1
+                new_ghost1_x = 0;
+                ghost1Dir = 'S';
+            } else  { //if new position = 4
+                new_ghost1_y = 0;
+                new_ghost1_x = -1; //move left 1
+                ghost1Dir = 'A';
+            }
+
+            int new_ghost2_pos = (rand() % 4 + 1);
+            if(new_ghost2_pos == 1) {
+                new_ghost2_y = -1; //move up 1
+                new_ghost2_x = 0;
+                ghost2Dir = 'W';
+            } else if(new_ghost2_pos == 2) {
+                new_ghost2_y = 0; 
+                new_ghost2_x = 1; //move right 1
+                ghost2Dir = 'D';
+            } else if(new_ghost2_pos == 3) {
+                new_ghost2_y = 1; //move down 1
+                new_ghost2_x = 0;
+                ghost3Dir = 'S';
+            } else  { //if new position = 4
+                new_ghost2_y = 0;
+                new_ghost2_x = -1; //move left 1
+                ghost2Dir = 'A';
+            }
+
+            int new_ghost3_pos = (rand() % 4 + 1);
+            if(new_ghost3_pos == 1) {
+                new_ghost3_y = -1; //move up 1
+                new_ghost3_x = 0;
+                ghost3Dir = 'W';
+            } else if(new_ghost3_pos == 2) {
+                new_ghost3_y = 0; 
+                new_ghost3_x = 1; //move right 1
+                ghost3Dir = 'D';
+            } else if(new_ghost3_pos == 3) {
+                new_ghost3_y = 1; //move down 1
+                new_ghost3_x = 0;
+                ghost3Dir = 'S';
+            } else  { //if new position = 4
+                new_ghost3_y = 0;
+                new_ghost3_x = -1; //move left 1
+                ghost3Dir = 'A';
+            }
+
+            int new_ghost4_pos = (rand() % 4 + 1);
+            if(new_ghost4_pos == 1) {
+                new_ghost4_y = -1; //move up 1
+                new_ghost4_x = 0;
+                ghost4Dir = 'W';
+            } else if(new_ghost4_pos == 2) {
+                new_ghost4_y = 0; 
+                new_ghost4_x = 1; //move right 1
+                ghost4Dir = 'D';
+            } else if(new_ghost4_pos == 3) {
+                new_ghost4_y = 1; //move down 1
+                new_ghost4_x = 0;
+                ghost4Dir = 'S';
+            } else  { //if new position = 4
+                new_ghost4_y = 0;
+                new_ghost4_x = -1; //move left 1
+                ghost4Dir = 'A';
+            }
+
+            
+            //check that new ghost positions won't be inside a wall, continue generating random numbers until ghost is in valid place:
+            while((maze[ghost1_y + new_ghost1_y][ghost1_x + new_ghost1_x] == '|') || (maze[ghost1_y + new_ghost1_y][ghost1_x + new_ghost1_x] == '-') ||
+                    ((ghost1_y + new_ghost1_y) < 0) || ((ghost1_y + new_ghost1_y) > 29) || ((ghost1_x + new_ghost1_x) < 0) || ((ghost1_x + new_ghost1_x) > 29)) {
+                new_ghost1_pos = (rand() % 4 + 1);
+            
+                if(new_ghost1_pos == 1) {
+                    new_ghost1_y = -1; //move up 1
+                    new_ghost1_x = 0;
+                } else if(new_ghost1_pos == 2) {
+                    new_ghost1_y = 0; 
+                    new_ghost1_x = 1; //move right 1
+                } else if(new_ghost1_pos == 3) {
+                    new_ghost1_y = -1; //move down 1
+                    new_ghost1_x = 0;
+                } else  { //if new position = 4
+                    new_ghost1_y = 0;
+                    new_ghost1_x = -1; //move left 1
+                }
+            }
+
+            while((maze[ghost2_y + new_ghost2_y][ghost2_x + new_ghost2_x] == '|') || (maze[ghost2_y + new_ghost2_y][ghost2_x + new_ghost2_x] == '-') ||
+                    ((ghost2_y + new_ghost2_y) < 0) || ((ghost2_y + new_ghost2_y) > 29) || ((ghost2_x + new_ghost2_x) < 0) || ((ghost2_x + new_ghost2_x) > 29)) {
+                new_ghost2_pos = (rand() % 4 + 1);
+            
+                if(new_ghost2_pos == 1) {
+                    new_ghost2_y = -1; //move up 1
+                    new_ghost2_x = 0;
+                } else if(new_ghost2_pos == 2) {
+                    new_ghost2_y = 0; 
+                    new_ghost2_x = 1; //move right 1
+                } else if(new_ghost2_pos == 3) {
+                    new_ghost2_y = -1; //move down 1
+                    new_ghost2_x = 0;
+                } else  { //if new position = 4
+                    new_ghost2_y = 0;
+                    new_ghost2_x = -1; //move left 1
+                }
+            }
+
+            while((maze[ghost3_y + new_ghost3_y][ghost3_x + new_ghost3_x] == '|') || (maze[ghost3_y + new_ghost3_y][ghost3_x + new_ghost3_x] == '-') ||
+                    ((ghost3_y + new_ghost3_y) < 0) || ((ghost3_y + new_ghost3_y) > 29) || ((ghost3_x + new_ghost3_x) < 0) || ((ghost3_x + new_ghost3_x) > 29)) {
+                new_ghost3_pos = (rand() % 4 + 1);
+            
+                if(new_ghost3_pos == 1) {
+                    new_ghost3_y = -1; //move up 1
+                    new_ghost3_x = 0;
+                } else if(new_ghost3_pos == 2) {
+                    new_ghost3_y = 0; 
+                    new_ghost3_x = 1; //move right 1
+                } else if(new_ghost3_pos == 3) {
+                    new_ghost3_y = -1; //move down 1
+                    new_ghost3_x = 0;
+                } else  { //if new position = 4
+                    new_ghost3_y = 0;
+                    new_ghost3_x = -1; //move left 1
+                }
+            }
+
+            while((maze[ghost4_y + new_ghost4_y][ghost4_x + new_ghost4_x] == '|') || (maze[ghost4_y + new_ghost4_y][ghost4_x + new_ghost4_x] == '-') ||
+                    ((ghost4_y + new_ghost4_y) < 0) || ((ghost4_y + new_ghost4_y) > 29) || ((ghost4_x + new_ghost4_x) < 0) || ((ghost4_x + new_ghost4_x) > 29)) {
+                new_ghost4_pos = (rand() % 4 + 1);
+            
+                if(new_ghost4_pos == 1) {
+                    new_ghost4_y = -1; //move up 1
+                    new_ghost4_x = 0;
+                } else if(new_ghost4_pos == 2) {
+                    new_ghost4_y = 0; 
+                    new_ghost4_x = 1; //move right 1
+                } else if(new_ghost4_pos == 3) {
+                    new_ghost4_y = -1; //move down 1
+                    new_ghost4_x = 0;
+                } else  { //if new position = 4
+                    new_ghost4_y = 0;
+                    new_ghost4_x = -1; //move left 1
+                }
+            }
+
+            //update new ghost coordinates:
+            if(g1State == 1) //if ghost alive(1) then--(KAO)
+            {   //update coordinates
+                ghost1_y += new_ghost1_y;
+                ghost1_x += new_ghost1_x;
+            }
+            
+            if(g2State == 1) //if ghost alive(1) then-- (KAO)
+            {   //update coordinates
+                ghost2_y += new_ghost2_y;
+                ghost2_x += new_ghost2_x;
+            }
+
+            if(g3State == 1) //if ghost alive(1) then-- (KAO)
+            {   //update coordinates
+                ghost3_y += new_ghost3_y;
+                ghost3_x += new_ghost3_x;
+            }
+
+            if(g4State == 1) //if ghost alive(1) then-- (KAO)
+            {   //update coordinates
+                ghost4_y += new_ghost4_y;
+                ghost4_x += new_ghost4_x;
+            }
+}
+
+//----------------------------------------------------
+// GAME OVER CHECK: (Emily Hendershot)
+// Checks if a ghost is in the same position as
+// Pacman, OR if if a ghost is in the same position 
+// as Pacman just was AND they are moving in OPPOSITE 
+// directions. If so, the game ends with a GAME OVER
+// message by calling the gameOverScreen function.
+//----------------------------------------------------
+void gameOverCheck() {
+    //First, check if Pacman and a ghost enter the EXACT SAME POSITION at the EXACT SAME TIME:
+    //Power pellet verification to determine if eating the ghost is allowed at time of collisiom (KAO)
+    //GAME OVER (if a ghost hits Pacman) (KAO):
+    if(g1State == 1 && (ghost1_x==pacX) && (ghost1_y == pacY)) //if ghost is alive (1) and at same position as PACMAN-- (KAO)
+    {
+        if(power == 1) //if powerup ON-- (KAO)
+        {
+            g1State = 0; //ghost is eliminated (KAO)
+        }
+        else //otherwise if powerup is OFF (KAO)
+        {
+            gameOverScreen();
+            return;
+        }
+    }
+
+    if(g2State == 1 && (ghost2_x==pacX) && (ghost2_y == pacY)) //if ghost is alive (1) and at same position as PACMAN-- (KAO)
+    {
+        if(power == 1) //if powerup ON-- (KAO)
+        {
+            g2State = 0; //ghost is eliminated (KAO)
+        }
+        else //otherwise if powerup is OFF (KAO)
+        {
+            gameOverScreen();
+            return;
+        }
+    }
+
+    if(g3State == 1 && (ghost3_x==pacX) && (ghost3_y == pacY)) //if ghost is alive (1) and at same position as PACMAN-- (KAO)
+    {
+        if(power == 1) //if powerup ON-- (KAO)
+        {
+            g3State = 0; //ghost is eliminated (KAO)
+        }
+        else //otherwise if powerup is OFF (KAO)
+        {
+            gameOverScreen();
+            return;
+        }
+    }
+
+    if(g4State == 1 && (ghost4_x==pacX) && (ghost4_y == pacY)) //if ghost is alive (1) and at same position as PACMAN--
+    {
+        if(power == 1) //if powerup ON--(KAO)
+        {
+            g4State = 0; //ghost is eliminated (KAO)
+        }
+        else //otherwise if powerup is OFF (KAO)
+        {
+            gameOverScreen();
+            return;
+        }
+    }
+
+    //Then, check if they are "swapping places", meaning they run into each other FROM ADJACENT SPACES: 
+    else {
+        switch(pacDir) {
+            //check if ghost is alive with g#State == 1 (KAO)
+            case 'W':
+                if(g1State == 1 && ghost1Dir == 'S') {
+                    if((pacY == (ghost1_y+1)) && (pacX == ghost1_x)) {
+                        gameOverScreen();
+                    }
+                    
+                } if(g2State == 1 && ghost2Dir == 'S') {
+                    if((pacY == (ghost2_y+1)) && (pacX == ghost2_x)) {
+                        gameOverScreen();
+                    
+                } if(g3State == 1 &&ghost3Dir == 'S') {
+                    if((pacY == (ghost3_y+1)) && (pacX == ghost3_x)) {
+                        gameOverScreen();
+                    }
+                    
+                } if(g4State == 1 &&ghost4Dir == 'S') {
+                    if((pacY == (ghost4_y+1)) && (pacX == ghost4_x)) {
+                        gameOverScreen();
+                    }
+                    
+                }
+                break;
+
+            case 'S':
+                if(g1State == 1 && ghost1Dir == 'W') {
+                    if((pacY == (ghost1_y-1)) && (pacX == ghost1_x)) {
+                        gameOverScreen();
+                    }
+                } if(g2State == 1 && ghost2Dir == 'W') {
+                    if((pacY == (ghost2_y-1)) && (pacX == ghost2_x)) {
+                        gameOverScreen();
+                    }
+                } if(g3State == 1 &&ghost3Dir == 'W') {
+                    if((pacY == (ghost3_y-1)) && (pacX == ghost3_x)) {
+                        gameOverScreen();
+                    }
+                } if(g4State == 1 && ghost4Dir == 'W') {
+                    if((pacY == (ghost4_y-1)) && (pacX == ghost4_x)) {
+                        gameOverScreen();
+                    }
+                }
+                break;
+
+            case 'A':
+                if(g1State == 1 && ghost1Dir == 'D') {
+                    if((pacX == (ghost1_x-1)) && (pacY == ghost1_y)) {
+                        gameOverScreen();
+                    }
+                } if(g2State == 1 && ghost2Dir == 'D') {
+                    if((pacX == (ghost2_x-1)) && (pacY == ghost2_y)) {
+                        gameOverScreen();
+                    }
+                } if(g3State == 1 && ghost3Dir == 'D') {
+                    if((pacX == (ghost3_x-1)) && (pacY == ghost3_y)) {
+                        gameOverScreen();
+                    }
+                } if(g4State == 1 && ghost4Dir == 'D') {
+                    if((pacX == (ghost4_x-1)) && (pacY == ghost4_y)) {
+                        gameOverScreen();
+                    }
+                }
+                break;
+
+            case 'D':
+                if(g1State == 1 && ghost1Dir == 'A') {
+                    if((pacX == (ghost1_x+1)) && (pacY == ghost1_y)) {
+                        gameOverScreen();
+                    }
+                    
+                } if(g2State == 1 && ghost2Dir == 'A') {
+                    if((pacX == (ghost2_x+1)) && (pacY == ghost2_y)) {
+                        gameOverScreen();
+                    }
+                    
+                } if(g3State == 1 && ghost3Dir == 'A') {
+                    if((pacX == (ghost3_x+1)) && (pacY == ghost3_y)) {
+                        gameOverScreen();
+                    }
+                    
+                } if(g4State == 1 && ghost4Dir == 'A') {
+                    if((pacX == (ghost4_x+1)) && (pacY == ghost4_y)) {
+                        gameOverScreen();
+                    }
+                    
+                }
+                break;
+            }
+        }
+    }
+}
+
+//----------------------------------------------------
+// GAME OVER SCREEN: (Emily Hendershot)
+// If the gameOverCheck function calls this function,
+// the GAME OVER screen is printed and the player is
+// prompted to press any key, which sets gameOver
+// to TRUE, prompting the program to end.
+//----------------------------------------------------
+void gameOverScreen() {
+    nodelay(stdscr, FALSE);
+    clear();
+    move(15,15);
+    printw("GAME OVER");
+    move(20,15);
+    printw("Press ANY KEY to QUIT");
+    refresh();
+    getch();
+    endwin();
+    gameOver = TRUE;
+}
