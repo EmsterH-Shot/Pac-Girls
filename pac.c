@@ -187,7 +187,7 @@ int main() {
         //  PACMAN SPAWN (KAO)
         //~~~~~~~~~~~~~~~~~~~~~~
         attron(COLOR_PAIR(2)); //Pacman's color is set to YELLOW (EH)
-        move(pacY + 1, pacX + 1); //start at top left corner
+        move(pacY + 1, pacX + 1); //move cursor
         addch('P'); //PACMAN
         attroff(COLOR_PAIR(2));
         
@@ -197,7 +197,7 @@ int main() {
         if(isCoop == TRUE)
         {
             attron(COLOR_PAIR(6));
-            move(pac2Y + 1, pac2X + 1); //start at top left corner
+            move(pac2Y + 1, pac2X + 1); //move cursor
             addch('N'); //PACMAN2
             attroff(COLOR_PAIR(6));
         }
