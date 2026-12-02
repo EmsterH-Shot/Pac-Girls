@@ -102,9 +102,10 @@ int main() {
     init_pair(1, COLOR_WHITE, COLOR_BLACK); //maze is WHITE
     init_pair(2, COLOR_YELLOW, COLOR_BLACK); //Pacman is YELLOW
     init_pair(3, COLOR_RED, COLOR_BLACK); // ghost1 is RED
-    init_pair(4, COLOR_GREEN, COLOR_BLACK); //ghost2 is GREEN (no orange available for the classic color :( )
+    init_pair(4, COLOR_GREEN, COLOR_BLACK); //ghost2 is GREEN
     init_pair(5, COLOR_CYAN, COLOR_BLACK); // ghost3 is CYAN
-    init_pair(6, COLOR_MAGENTA, COLOR_BLACK); //ghost4 is MAGENTA (closest color to pink for the classic color (: )
+    init_pair(6, COLOR_MAGENTA, COLOR_BLACK); //Pacman2 is MAGENTA
+    init_pair(7, COLOR_BLUE, COLOR_BLACK); //ghost4 is BLUE
 
     int key;
     keypad(stdscr, TRUE); //enables keyboard input
@@ -707,7 +708,8 @@ void ghostsPlace() {
 }
 
 //----------------------------------------------------
-// GHOST MOVEMENT (EH)
+// GHOST MOVEMENT: (Primarily by EH, with ghost
+// state checks added by KAO)
 // Generates a random number between 1 and 4 for the
 // direction that each ghost will move in, then
 // checks if the new position is valid.
@@ -895,7 +897,8 @@ void ghostMvt() {
 }
 
 //----------------------------------------------------
-// GAME OVER CHECK: (EH)
+// GAME OVER CHECK: (Primarily by EH, with ghost
+// state checks added by KAO)
 // Checks if a ghost is in the same position as
 // Pacman, OR if if a ghost is in the same position 
 // as Pacman just was AND they are moving in OPPOSITE 
